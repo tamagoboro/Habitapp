@@ -12,3 +12,6 @@ build/
 
 # 署名を固定するためのデバッグ用キー（上書きインストールできるように共有）
 !app/debug.keystore
+
+# Paparazzi の出力（CI で撮る）
+app/src/test/snapshots/
