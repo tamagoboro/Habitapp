@@ -107,39 +107,56 @@ fun computeGame(habits: List<Habit>, checks: List<Check>, today: Long): Game {
 
 data class Badge(
     val id: String,
+    val group: String,
     val emoji: String,
     val name: String,
     val desc: String,
-    val unlocked: Boolean,
+    val current: Int,
+    val target: Int,
+) {
+    val unlocked: Boolean get() = current >= target
+}
+
+private class BadgeDef(
+    val id: String,
+    val group: String,
+    val emoji: String,
+    val name: String,
+    val desc: String,
+    val target: Int,
+    val value: (Game) -> Int,
 )
 
-private class BadgeDef(val id: String, val emoji: String, val name: String, val desc: String, val test: (Game) -> Boolean)
+private const val G_COUNT = "チェック回数"
+private const val G_STREAK = "連続"
+private const val G_PERFECT = "ぜんぶ達成"
+private const val G_OTHER = "いろいろ"
 
 private val BadgeDefs = listOf(
-    BadgeDef("first", "🌱", "はじめの一歩", "はじめてチェックした") { it.totalChecks >= 1 },
-    BadgeDef("c10", "🍀", "10回チェック", "合計10回チェック") { it.totalChecks >= 10 },
-    BadgeDef("c50", "🌷", "50回チェック", "合計50回チェック") { it.totalChecks >= 50 },
-    BadgeDef("c100", "🌻", "100回チェック", "合計100回チェック") { it.totalChecks >= 100 },
-    BadgeDef("c500", "💐", "500回チェック", "合計500回チェック") { it.totalChecks >= 500 },
-    BadgeDef("c1000", "🏵️", "1000回チェック", "合計1000回チェック") { it.totalChecks >= 1000 },
-    BadgeDef("s3", "🔥", "三日坊主こえ", "どれかを3日連続") { it.bestStreak >= 3 },
-    BadgeDef("s7", "🎇", "1週間つづいた", "どれかを7日連続") { it.bestStreak >= 7 },
-    BadgeDef("s14", "🎆", "2週間つづいた", "どれかを14日連続") { it.bestStreak >= 14 },
-    BadgeDef("s30", "🏅", "1か月つづいた", "どれかを30日連続") { it.bestStreak >= 30 },
-    BadgeDef("s100", "🏆", "100日つづいた", "どれかを100日連続") { it.bestStreak >= 100 },
-    BadgeDef("s365", "👑", "1年つづいた", "どれかを365日連続") { it.bestStreak >= 365 },
-    BadgeDef("p1", "🌟", "パーフェクト", "1日ぜんぶ達成") { it.perfectDays >= 1 },
-    BadgeDef("p10", "💎", "パーフェクト10", "ぜんぶ達成した日が10日") { it.perfectDays >= 10 },
-    BadgeDef("pp7", "🌈", "パーフェクト週間", "ぜんぶ達成を7日連続") { it.bestPerfectStreak >= 7 },
-    BadgeDef("pp30", "🦄", "パーフェクト月間", "ぜんぶ達成を30日連続") { it.bestPerfectStreak >= 30 },
-    BadgeDef("h5", "🎒", "よくばり", "習慣を5個つくった") { it.habitCount >= 5 },
-    BadgeDef("h12", "🧺", "もっとよくばり", "習慣を12個つくった") { it.habitCount >= 12 },
-    BadgeDef("h24", "🗃️", "フルコース", "習慣を24個つくった") { it.habitCount >= 24 },
-    BadgeDef("back", "🐣", "おかえり", "3日以上あいても、また再開した") { it.comeback },
-    BadgeDef("lv5", "⭐", "一番星", "レベル5になった") { it.level >= 5 },
-    BadgeDef("lv10", "🌠", "流れ星の先へ", "レベル10になった") { it.level >= 10 },
-    BadgeDef("lv20", "🌌", "天の川", "レベル20になった") { it.level >= 20 },
+    BadgeDef("first", G_COUNT, "🌱", "はじめの一歩", "はじめてチェック", 1) { it.totalChecks },
+    BadgeDef("c10", G_COUNT, "🍀", "10回", "合計10回チェック", 10) { it.totalChecks },
+    BadgeDef("c50", G_COUNT, "🌷", "50回", "合計50回チェック", 50) { it.totalChecks },
+    BadgeDef("c100", G_COUNT, "🌻", "100回", "合計100回チェック", 100) { it.totalChecks },
+    BadgeDef("c500", G_COUNT, "💐", "500回", "合計500回チェック", 500) { it.totalChecks },
+    BadgeDef("c1000", G_COUNT, "🏵️", "1000回", "合計1000回チェック", 1000) { it.totalChecks },
+    BadgeDef("s3", G_STREAK, "🔥", "三日坊主こえ", "どれかを3日連続", 3) { it.bestStreak },
+    BadgeDef("s7", G_STREAK, "🎇", "1週間", "どれかを7日連続", 7) { it.bestStreak },
+    BadgeDef("s14", G_STREAK, "🎆", "2週間", "どれかを14日連続", 14) { it.bestStreak },
+    BadgeDef("s30", G_STREAK, "🏅", "1か月", "どれかを30日連続", 30) { it.bestStreak },
+    BadgeDef("s100", G_STREAK, "🏆", "100日", "どれかを100日連続", 100) { it.bestStreak },
+    BadgeDef("s365", G_STREAK, "👑", "1年", "どれかを365日連続", 365) { it.bestStreak },
+    BadgeDef("p1", G_PERFECT, "🌟", "パーフェクト", "1日ぜんぶ達成", 1) { it.perfectDays },
+    BadgeDef("p10", G_PERFECT, "💎", "パーフェクト10", "ぜんぶ達成の日が10日", 10) { it.perfectDays },
+    BadgeDef("pp7", G_PERFECT, "🌈", "パーフェクト週間", "ぜんぶ達成を7日連続", 7) { it.bestPerfectStreak },
+    BadgeDef("pp30", G_PERFECT, "🦄", "パーフェクト月間", "ぜんぶ達成を30日連続", 30) { it.bestPerfectStreak },
+    BadgeDef("h5", G_OTHER, "🎒", "よくばり", "習慣を5個つくった", 5) { it.habitCount },
+    BadgeDef("h12", G_OTHER, "🧺", "もっとよくばり", "習慣を12個つくった", 12) { it.habitCount },
+    BadgeDef("h24", G_OTHER, "🗃️", "フルコース", "習慣を24個つくった", 24) { it.habitCount },
+    BadgeDef("back", G_OTHER, "🐣", "おかえり", "3日以上あいても再開", 1) { if (it.comeback) 1 else 0 },
+    BadgeDef("lv5", G_OTHER, "⭐", "一番星", "レベル5になった", 5) { it.level },
+    BadgeDef("lv10", G_OTHER, "🌠", "流れ星の先へ", "レベル10になった", 10) { it.level },
+    BadgeDef("lv20", G_OTHER, "🌌", "天の川", "レベル20になった", 20) { it.level },
 )
 
 fun computeBadges(game: Game): List<Badge> =
-    BadgeDefs.map { Badge(it.id, it.emoji, it.name, it.desc, it.test(game)) }
+    BadgeDefs.map { Badge(it.id, it.group, it.emoji, it.name, it.desc, minOf(it.value(game), it.target), it.target) }

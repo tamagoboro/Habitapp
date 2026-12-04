@@ -1,5 +1,6 @@
 package com.tamagoboro.habitapp.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +27,12 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -66,6 +73,7 @@ fun DetailScreen(
 ) {
     val color = HabitColors.getOrElse(ui.habit.color) { HabitColors[0] }
     var confirmDelete by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -73,10 +81,27 @@ fun DetailScreen(
                 title = {},
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") } },
                 actions = {
-                    IconButton(onClick = { onMove(-1) }) { Icon(Icons.Filled.KeyboardArrowUp, "上へ") }
-                    IconButton(onClick = { onMove(1) }) { Icon(Icons.Filled.KeyboardArrowDown, "下へ") }
                     IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "編集") }
-                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, "削除") }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "その他") }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("上へ移動") },
+                                leadingIcon = { Icon(Icons.Filled.KeyboardArrowUp, null) },
+                                onClick = { onMove(-1) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("下へ移動") },
+                                leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, null) },
+                                onClick = { onMove(1) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("削除", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = { menu = false; confirmDelete = true },
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -92,7 +117,15 @@ fun DetailScreen(
                     contentAlignment = Alignment.Center,
                 ) { Text(ui.habit.emoji, fontSize = 30.sp) }
                 Spacer(Modifier.size(14.dp))
-                Text(ui.habit.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(ui.habit.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (ui.stats.doneToday) "今日はやった！" else "今日はまだ",
+                        fontSize = 13.sp,
+                        color = if (ui.stats.doneToday) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
                 CheckButton(ui.stats.doneToday, color) { onToggleDay(today) }
             }
             Spacer(Modifier.height(18.dp))
@@ -117,6 +150,8 @@ fun DetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )
+            Spacer(Modifier.height(16.dp))
+            Heatmap(ui.days, today, color)
             Spacer(Modifier.height(32.dp))
         }
     }
@@ -158,12 +193,17 @@ private fun MonthCalendar(days: Set<Long>, today: Long, color: Color, onToggleDa
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "前の月")
                 }
                 val count = (1..month.lengthOfMonth()).count { month.atDay(it).toEpochDay() in days }
-                Text(
-                    "${month.year}年${month.monthValue}月　${count}日",
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                )
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text("${month.year}年${month.monthValue}月", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        "${count}日",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.clip(CircleShape).background(color).padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
                 IconButton(
                     onClick = { month = month.plusMonths(1) },
                     enabled = month < YearMonth.from(todayDate),
@@ -210,9 +250,14 @@ private fun MonthCalendar(days: Set<Long>, today: Long, color: Color, onToggleDa
 
 @Composable
 private fun DayCell(num: Int, on: Boolean, isToday: Boolean, enabled: Boolean, color: Color, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
     var m = Modifier.fillMaxSize().clip(CircleShape)
-    m = if (on) m.background(color) else m
-    if (isToday && !on) m = m.border(2.dp, color, CircleShape)
+    m = when {
+        on -> m.background(color)
+        enabled -> m.background(cs.surfaceVariant.copy(alpha = 0.6f))
+        else -> m
+    }
+    if (isToday) m = m.border(2.dp, if (on) cs.onSurface.copy(alpha = 0.5f) else color, CircleShape)
     if (enabled) m = m.clickable(onClick = onClick)
     Box(m, contentAlignment = Alignment.Center) {
         Text(
@@ -221,9 +266,47 @@ private fun DayCell(num: Int, on: Boolean, isToday: Boolean, enabled: Boolean, c
             fontWeight = if (on || isToday) FontWeight.Bold else FontWeight.Normal,
             color = when {
                 on -> Color.White
-                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                else -> MaterialTheme.colorScheme.onSurface
+                !enabled -> cs.onSurfaceVariant.copy(alpha = 0.35f)
+                else -> cs.onSurface.copy(alpha = 0.75f)
             },
         )
+    }
+}
+
+/** 最近20週の「草」 */
+@Composable
+private fun Heatmap(days: Set<Long>, today: Long, color: Color) {
+    val weeks = 20
+    val todayDate = LocalDate.ofEpochDay(today)
+    // 列 = 週（日曜はじまり）、行 = 曜日
+    val lastSunday = todayDate.minusDays((todayDate.dayOfWeek.value % 7).toLong()).toEpochDay()
+    val firstDay = lastSunday - (weeks - 1) * 7L
+    val count = (firstDay..today).count { it in days }
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("最近20週", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("${count}日", fontSize = 13.sp, color = color, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(10.dp))
+            val empty = MaterialTheme.colorScheme.surfaceVariant
+            Canvas(Modifier.fillMaxWidth().aspectRatio(weeks / 7f)) {
+                val gap = 3.dp.toPx()
+                val cell = (size.width - gap * (weeks - 1)) / weeks
+                for (w in 0 until weeks) {
+                    for (d in 0 until 7) {
+                        val day = firstDay + w * 7 + d
+                        if (day > today) continue
+                        drawRoundRect(
+                            color = if (day in days) color else empty,
+                            topLeft = Offset(w * (cell + gap), d * (cell + gap)),
+                            size = Size(cell, cell),
+                            cornerRadius = CornerRadius(cell * 0.3f),
+                        )
+                    }
+                }
+            }
+        }
     }
 }

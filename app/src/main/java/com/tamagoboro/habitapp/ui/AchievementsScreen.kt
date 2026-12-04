@@ -1,8 +1,8 @@
 package com.tamagoboro.habitapp.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -73,13 +73,24 @@ fun AchievementsScreen(state: UiState) {
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 val got = state.badges.count { it.unlocked }
-                Text(
-                    "実績バッジ　$got / ${state.badges.size}",
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 8.dp, start = 4.dp),
-                )
+                Row(Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("実績バッジ", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text("$got / ${state.badges.size}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                }
             }
-            items(state.badges, key = { it.id }) { BadgeCell(it) }
+            state.badges.groupBy { it.group }.forEach { (group, badges) ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "g_$group") {
+                    Text(
+                        group,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                    )
+                }
+                items(badges, key = { it.id }) { BadgeCell(it) }
+            }
         }
     }
 }
@@ -140,17 +151,17 @@ private fun MiniStat(emoji: String, value: String, label: String, modifier: Modi
 
 @Composable
 private fun BadgeCell(badge: Badge) {
+    val unlocked = badge.unlocked
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = if (badge.unlocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        color = if (unlocked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        border = if (unlocked) BorderStroke(1.5.dp, Gold.copy(alpha = 0.7f)) else null,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 6.dp),
+            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp, start = 8.dp, end = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.alpha(if (badge.unlocked) 1f else 0.25f)) {
-                Text(if (badge.unlocked) badge.emoji else "🔒", fontSize = 30.sp)
-            }
+            Text(badge.emoji, fontSize = 30.sp, modifier = Modifier.alpha(if (unlocked) 1f else 0.22f))
             Spacer(Modifier.height(4.dp))
             Text(
                 badge.name,
@@ -158,7 +169,7 @@ private fun BadgeCell(badge: Badge) {
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                color = if (badge.unlocked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (unlocked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 badge.desc,
@@ -169,6 +180,21 @@ private fun BadgeCell(badge: Badge) {
                 maxLines = 2,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(6.dp))
+            if (unlocked) {
+                Text("達成 ✓", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            } else {
+                LinearProgressIndicator(
+                    progress = { badge.current.toFloat() / badge.target },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    drawStopIndicator = {},
+                    gapSize = 0.dp,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text("${badge.current} / ${badge.target}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

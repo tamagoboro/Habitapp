@@ -35,6 +35,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -73,7 +80,12 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("まいにち習慣", fontWeight = FontWeight.Bold) },
+                title = {
+                    Column {
+                        Text(greeting(), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("まいにち習慣", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    }
+                },
                 actions = {
                     IconButton(onClick = onSettings) { Icon(Icons.Filled.Notifications, "リマインダー") }
                 },
@@ -99,6 +111,17 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { Header(state) }
+            if (state.habits.isNotEmpty()) {
+                item {
+                    Text(
+                        "今日のチェック",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+                    )
+                }
+            }
             if (state.loaded && state.habits.isEmpty()) {
                 item { Empty() }
             }
@@ -115,67 +138,95 @@ private fun Header(state: UiState) {
     val done = state.habits.count { it.stats.doneToday }
     val date = LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern("M月d日（E）", Locale.JAPAN))
     val progress by animateFloatAsState(if (total == 0) 0f else done.toFloat() / total, label = "progress")
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+    val cs = MaterialTheme.colorScheme
+    val allDone = total > 0 && done == total
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(cs.primaryContainer, cs.secondary.copy(alpha = 0.22f).compositeOver(cs.primaryContainer))))
+            .padding(18.dp),
     ) {
-        Column(Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(date, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f), fontSize = 13.sp)
-                Spacer(Modifier.weight(1f))
-                state.game?.let { g ->
-                    Text(
-                        "Lv.${g.level} ${g.title.emoji} ${g.title.name}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary)
-                            .padding(horizontal = 10.dp, vertical = 3.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("$done", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(" / $total", fontSize = 20.sp, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(bottom = 6.dp))
-                Spacer(Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ProgressRing(progress, done, total, Modifier.size(104.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(date, color = cs.onPrimaryContainer.copy(alpha = 0.65f), fontSize = 13.sp)
                 Text(
                     when {
-                        total == 0 -> ""
-                        done == total -> "ぜんぶ達成！✨"
+                        total == 0 -> "習慣を追加しよう"
+                        allDone -> "ぜんぶ達成！✨"
                         done == 0 -> "今日もいこう 🌱"
                         else -> "あと${total - done}個 💪"
                     },
+                    fontSize = 21.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    color = cs.onPrimaryContainer,
                 )
-            }
-            Spacer(Modifier.height(10.dp))
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.background,
-                drawStopIndicator = {},
-                gapSize = 0.dp,
-            )
-            state.game?.let { g ->
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "次のLvまで ${g.levelNeed - g.levelXp} XP",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                state.game?.let { g ->
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Lv.${g.level}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = cs.onPrimary,
+                            modifier = Modifier.clip(CircleShape).background(cs.primary).padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "${g.title.emoji} ${g.title.name}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = cs.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { g.levelXp.toFloat() / g.levelNeed },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                        color = Gold,
+                        trackColor = cs.background.copy(alpha = 0.7f),
+                        drawStopIndicator = {},
+                        gapSize = 0.dp,
                     )
-                    Spacer(Modifier.weight(1f))
-                    if (g.todayXp > 0) {
-                        Text("今日 +${g.todayXp} XP", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(4.dp))
+                    Row {
+                        Text("あと ${g.levelNeed - g.levelXp} XP", fontSize = 11.sp, color = cs.onPrimaryContainer.copy(alpha = 0.6f))
+                        Spacer(Modifier.weight(1f))
+                        if (g.todayXp > 0) {
+                            Text("今日 +${g.todayXp}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = cs.primary)
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ProgressRing(progress: Float, done: Int, total: Int, modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val track = cs.background.copy(alpha = 0.75f)
+    val ringStart = cs.primary
+    val ringEnd = cs.secondary
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 11.dp.toPx()
+            val inset = stroke / 2
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawArc(track, -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            if (progress > 0f) {
+                drawArc(
+                    Brush.sweepGradient(listOf(ringStart, ringEnd, ringStart)),
+                    -90f, 360f * progress, false, Offset(inset, inset), arcSize,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("$done", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = cs.onPrimaryContainer)
+            Text("/$total", fontSize = 15.sp, color = cs.onPrimaryContainer.copy(alpha = 0.6f), modifier = Modifier.padding(bottom = 4.dp))
         }
     }
 }
@@ -197,9 +248,14 @@ private fun Empty() {
 private fun HabitRow(ui: HabitUi, today: Long, onToggle: () -> Unit, onOpen: () -> Unit) {
     val color = HabitColors.getOrElse(ui.habit.color) { HabitColors[0] }
     val done = ui.stats.doneToday
+    val rowBg by animateColorAsState(
+        if (done) color.copy(alpha = 0.16f).compositeOver(MaterialTheme.colorScheme.surfaceContainer)
+        else MaterialTheme.colorScheme.surfaceContainer,
+        label = "rowBg",
+    )
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = rowBg,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onOpen),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -232,7 +288,7 @@ private fun WeekDots(days: Set<Long>, today: Long, color: Color) {
         for (d in today - 6..today) {
             val on = d in days
             Box(
-                Modifier.size(width = 14.dp, height = 6.dp).clip(CircleShape)
+                Modifier.size(width = if (d == today) 20.dp else 14.dp, height = 6.dp).clip(CircleShape)
                     .background(if (on) color else MaterialTheme.colorScheme.surfaceVariant)
             )
         }
@@ -264,4 +320,11 @@ fun CheckButton(done: Boolean, color: Color, onToggle: () -> Unit) {
             if (done) Icon(Icons.Filled.Check, "やった", tint = Color.White, modifier = Modifier.size(30.dp))
         }
     }
+}
+
+private fun greeting(): String = when (java.time.LocalTime.now().hour) {
+    in 4..10 -> "おはよう ☀️"
+    in 11..16 -> "こんにちは 🌤️"
+    in 17..21 -> "こんばんは 🌙"
+    else -> "夜ふかし中 ✨"
 }

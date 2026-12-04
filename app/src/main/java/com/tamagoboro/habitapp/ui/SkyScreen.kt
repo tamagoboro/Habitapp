@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -70,7 +72,7 @@ fun SkyScreen(state: UiState, modifier: Modifier = Modifier) {
                 SkyStar(
                     x = rnd.nextFloat(),
                     y = 0.16f + rnd.nextFloat() * 0.64f,
-                    radius = 1.2f + rnd.nextFloat() * 1.6f,
+                    radius = 1.5f + rnd.nextFloat() * 1.9f,
                     color = lerp(base, Color.White, 0.35f + rnd.nextFloat() * 0.3f),
                     phase = rnd.nextFloat() * 6.28f,
                     speed = 0.8f + rnd.nextFloat() * 1.8f,
@@ -95,6 +97,26 @@ fun SkyScreen(state: UiState, modifier: Modifier = Modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
+            // 天の川
+            rotate(-28f, pivot = center) {
+                val band = h * 0.16f
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color.Transparent, Color(0x1FB9A6FF), Color(0x2EFFC6E0), Color(0x1FB9A6FF), Color.Transparent),
+                        startY = center.y - band,
+                        endY = center.y + band,
+                    ),
+                    topLeft = Offset(-w, center.y - band),
+                    size = Size(w * 3f, band * 2f),
+                )
+            }
+            // 三日月
+            val moon = Offset(w * 0.84f, h * 0.085f)
+            val mr = 18.dp.toPx()
+            drawCircle(Color(0xFFFFF3C4), radius = mr * 3.2f, center = moon, alpha = 0.08f)
+            drawCircle(Color(0xFFFFF3C4), radius = mr * 1.8f, center = moon, alpha = 0.10f)
+            drawCircle(Color(0xFFFFF3C4), radius = mr, center = moon)
+            drawCircle(SkyTop, radius = mr * 0.92f, center = moon + Offset(mr * 0.55f, -mr * 0.3f))
             for ((p, s) in dust) {
                 drawCircle(Color.White, radius = s, center = Offset(p.x * w, p.y * h), alpha = 0.18f)
             }
