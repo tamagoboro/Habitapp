@@ -113,8 +113,15 @@ fun SkyScreen(state: UiState, modifier: Modifier = Modifier) {
             // 三日月
             val moon = Offset(w * 0.84f, h * 0.085f)
             val mr = 18.dp.toPx()
-            drawCircle(Color(0xFFFFF3C4), radius = mr * 3.2f, center = moon, alpha = 0.08f)
-            drawCircle(Color(0xFFFFF3C4), radius = mr * 1.8f, center = moon, alpha = 0.10f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color(0x40FFF3C4), Color(0x14FFF3C4), Color.Transparent),
+                    center = moon,
+                    radius = mr * 3.5f,
+                ),
+                radius = mr * 3.5f,
+                center = moon,
+            )
             drawCircle(Color(0xFFFFF3C4), radius = mr, center = moon)
             drawCircle(SkyTop, radius = mr * 0.92f, center = moon + Offset(mr * 0.55f, -mr * 0.3f))
             for ((p, s) in dust) {
