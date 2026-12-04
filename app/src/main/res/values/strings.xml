@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">まいにち習慣</string>
+    <string name="widget_name">今日の習慣</string>
+    <string name="widget_desc">タップで今日の習慣をチェック</string>
+</resources>
