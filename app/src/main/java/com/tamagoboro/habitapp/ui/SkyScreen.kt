@@ -27,7 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -122,8 +125,14 @@ fun SkyScreen(state: UiState, modifier: Modifier = Modifier) {
                 radius = mr * 3.5f,
                 center = moon,
             )
-            drawCircle(Color(0xFFFFF3C4), radius = mr, center = moon)
-            drawCircle(SkyTop, radius = mr * 0.92f, center = moon + Offset(mr * 0.55f, -mr * 0.3f))
+            val crescent = Path().apply {
+                op(
+                    Path().apply { addOval(Rect(moon, mr)) },
+                    Path().apply { addOval(Rect(moon + Offset(mr * 0.55f, -mr * 0.3f), mr * 0.92f)) },
+                    PathOperation.Difference,
+                )
+            }
+            drawPath(crescent, Color(0xFFFFF3C4))
             for ((p, s) in dust) {
                 drawCircle(Color.White, radius = s, center = Offset(p.x * w, p.y * h), alpha = 0.18f)
             }
