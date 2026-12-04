@@ -35,9 +35,9 @@ class ScreenshotTest {
             Habit(6, "日記", "✍️", 3, 5, today - 10),
         )
         val pattern = mapOf(
-            1L to (0L..40L).filter { it % 9 != 4 },
+            1L to (0L..40L).filter { it % 9 != 4L },
             2L to (0L..12L).toList() + (20L..30L),
-            3L to (1L..25L).filter { it % 3 != 0 },
+            3L to (1L..25L).filter { it % 3 != 0L },
             4L to (0L..6L).toList(),
             5L to listOf(2L, 3L, 5L, 8L),
             6L to listOf(1L, 2L),
