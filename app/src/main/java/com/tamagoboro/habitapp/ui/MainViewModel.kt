@@ -3,7 +3,11 @@ package com.tamagoboro.habitapp.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.tamagoboro.habitapp.data.Badge
+import com.tamagoboro.habitapp.data.Game
 import com.tamagoboro.habitapp.data.Habit
+import com.tamagoboro.habitapp.data.computeBadges
+import com.tamagoboro.habitapp.data.computeGame
 import com.tamagoboro.habitapp.data.Repository
 import com.tamagoboro.habitapp.data.Stats
 import com.tamagoboro.habitapp.data.computeStats
@@ -26,6 +30,8 @@ data class UiState(
     val loaded: Boolean = false,
     val today: Long = todayEpoch(),
     val habits: List<HabitUi> = emptyList(),
+    val game: Game? = null,
+    val badges: List<Badge> = emptyList(),
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -34,9 +40,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val state: StateFlow<UiState> = combine(repo.dao.habits(), repo.dao.checks(), day) { habits, checks, today ->
         val byHabit = groupChecks(checks)
+        val game = computeGame(habits, checks, today)
         UiState(
             loaded = true,
             today = today,
+            game = game,
+            badges = computeBadges(game),
             habits = habits.map { h ->
                 val days = byHabit[h.id] ?: emptySet()
                 HabitUi(h, computeStats(days, today), days)

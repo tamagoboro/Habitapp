@@ -13,6 +13,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("reminder_hour", 21)
         set(v) = sp.edit().putInt("reminder_hour", v).apply()
 
+    /** 「実績解除！」をもう見せたバッジ */
+    var seenBadges: Set<String>
+        get() = sp.getStringSet("seen_badges", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("seen_badges", v.toSet()).apply()
+
     var reminderMinute: Int
         get() = sp.getInt("reminder_minute", 0)
         set(v) = sp.edit().putInt("reminder_minute", v).apply()

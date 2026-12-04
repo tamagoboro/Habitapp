@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +41,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +70,7 @@ fun HomeScreen(
     onSettings: () -> Unit,
 ) {
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("まいにち習慣", fontWeight = FontWeight.Bold) },
@@ -116,7 +121,20 @@ private fun Header(state: UiState) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(20.dp)) {
-            Text(date, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f), fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(date, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f), fontSize = 13.sp)
+                Spacer(Modifier.weight(1f))
+                state.game?.let { g ->
+                    Text(
+                        "Lv.${g.level} ${g.title.emoji} ${g.title.name}",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("$done", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -144,6 +162,20 @@ private fun Header(state: UiState) {
                 drawStopIndicator = {},
                 gapSize = 0.dp,
             )
+            state.game?.let { g ->
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "次のLvまで ${g.levelNeed - g.levelXp} XP",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    if (g.todayXp > 0) {
+                        Text("今日 +${g.todayXp} XP", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
         }
     }
 }
@@ -216,15 +248,20 @@ fun CheckButton(done: Boolean, color: Color, onToggle: () -> Unit) {
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "scale",
     )
-    Box(
-        Modifier.size(52.dp).scale(scale).clip(CircleShape).background(bg)
-            .border(3.dp, color, CircleShape)
-            .clickable {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onToggle()
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (done) Icon(Icons.Filled.Check, "やった", tint = Color.White, modifier = Modifier.size(30.dp))
+    var burst by remember { mutableIntStateOf(0) }
+    Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+        StarBurst(burst, color, Modifier.matchParentSize())
+        Box(
+            Modifier.matchParentSize().scale(scale).clip(CircleShape).background(bg)
+                .border(3.dp, color, CircleShape)
+                .clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (!done) burst++
+                    onToggle()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (done) Icon(Icons.Filled.Check, "やった", tint = Color.White, modifier = Modifier.size(30.dp))
+        }
     }
 }
